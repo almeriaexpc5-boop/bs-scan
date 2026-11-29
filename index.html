@@ -190,41 +190,22 @@ main{max-width:900px;margin:0 auto;padding:8px max(4vw,16px) 150px}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script>
-{
-const $=s=>document.querySelector(s);
-let docs=[],curDoc=null,pages=[],fmt='pdf';
-const p2=n=>String(n).padStart(2,'0');
-const stamp=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}${p2(d.getMinutes())}`;
-const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-let dl=null;
-try{window.claude&&claude.use&&claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
-if('serviceWorker' in navigator&&/netlify|github\.io|localhost/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
-const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-/* ---------- almacenamiento en el móvil (IndexedDB) ---------- */
-let db=null,mem={docs:new Map(),pages:new Map()},persistOK=true;
-function openDB(){return new Promise(res=>{try{const r=indexedDB.open('bsscan',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('docs',{keyPath:'id'});d.createObjectStore('pages',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
-function req(store,mode,fn){if(!db){return Promise.resolve(fn(null))}return new Promise((res,rej)=>{const t=db.transaction(store,mode),o=t.objectStore(store),r=fn(o);t.oncomplete=()=>res(r&&'result' in r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
-const put=(st,v)=>db?req(st,'readwrite',o=>o.put(v)):(mem[st].set(v.id,v),Promise.resolve());
-const get=(st,id)=>db?req(st,'readonly',o=>o.get(id)):Promise.resolve(mem[st].get(id));
-const del=(st,id)=>db?req(st,'readwrite',o=>o.delete(id)):(mem[st].delete(id),Promise.resolve());
-const all=st=>db?req(st,'readonly',o=>o.getAll()):Promise.resolve([...mem[st].values()]);
-
-/* ---------- utilidades de imagen ---------- */
-const jpeg=(c,q=.85)=>new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',q));
-function imgFromBlob(b){return new Promise((res,rej)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),0)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
-async function blobCanvas(b,M=2400){const im=await imgFromBlob(b),s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
-function thumbOf(c,M=360){const t=document.createElement('canvas'),k=Math.min(1,M/Math.max(c.width,c.height));t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return jpeg(t,.8)}
+<script id="algo">
+(function(G){
+/* Lienzo que funciona igual en la página y en un Worker */
+const mk=(w,h)=>{if(typeof OffscreenCanvas!=='undefined'){return new OffscreenCanvas(w,h)}const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const ctx=c=>c.getContext('2d',{willReadFrequently:true});
+const jpeg=(c,q)=>c.convertToBlob?c.convertToBlob({type:'image/jpeg',quality:q}):new Promise(r=>c.toBlob(r,'image/jpeg',q));
+function fromImage(img,M){const w=img.width||img.naturalWidth,h=img.height||img.naturalHeight,s=Math.min(1,M/Math.max(w,h)),c=mk(Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s))),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c}
+function thumb(c,M){const k=Math.min(1,M/Math.max(c.width,c.height)),t=mk(Math.max(1,Math.round(c.width*k)),Math.max(1,Math.round(c.height*k)));t.getContext('2d').drawImage(c,0,0,t.width,t.height);return jpeg(t,.8)}
 
 /* ---------- detección automática del documento ---------- */
 function detect(src){
   const W=240,s=W/src.width,H=Math.max(2,Math.round(src.height*s));
-  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,W,H);
+  const c=mk(W,H),x=ctx(c);x.drawImage(src,0,0,W,H);
   const d=x.getImageData(0,0,W,H).data,N=W*H,g=new Float32Array(N);
   for(let i=0;i<N;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
-  const b=new Float32Array(N);// desenfoque 3x3
+  const b=new Float32Array(N);
   for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){let s2=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=xx+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H){s2+=g[Y*W+X];n++}}b[y*W+xx]=s2/n}
   const hist=new Array(256).fill(0);for(let i=0;i<N;i++)hist[b[i]|0]++;
   let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=128;
@@ -252,7 +233,7 @@ function full(src){return[[0,0],[src.width,0],[src.width,src.height],[0,src.heig
 function quadArea(q){let a=0;for(let i=0;i<4;i++){const[x1,y1]=q[i],[x2,y2]=q[(i+1)%4];a+=x1*y2-x2*y1}return Math.abs(a)/2}
 
 /* ---------- enderezar (perspectiva) ---------- */
-function solveH(dst,srcp){// src = H·dst
+function solveH(dst,srcp){
   const A=[],B=[];
   for(let i=0;i<4;i++){const[u,v]=dst[i],[x,y]=srcp[i];A.push([u,v,1,0,0,0,-u*x,-v*x]);B.push(x);A.push([0,0,0,u,v,1,-u*y,-v*y]);B.push(y)}
   for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[B[c],B[p]]=[B[p],B[c]];
@@ -260,50 +241,127 @@ function solveH(dst,srcp){// src = H·dst
   return B.map((v,i)=>v/A[i][i]);
 }
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const OUT_MAX=1700;// ~200 ppp en un A4: nítido y rápido
 function warp(src,q){
   let w=Math.max(dist(q[0],q[1]),dist(q[3],q[2])),h=Math.max(dist(q[0],q[3]),dist(q[1],q[2]));
-  const M=2000,k=Math.min(1,M/Math.max(w,h));w=Math.max(8,Math.round(w*k));h=Math.max(8,Math.round(h*k));
-  const Hm=solveH([[0,0],[w,0],[w,h],[0,h]],q);
-  const sd=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,src.width,src.height).data,SW=src.width,SH=src.height;
-  const o=document.createElement('canvas');o.width=w;o.height=h;const ox=o.getContext('2d'),od=ox.createImageData(w,h),D=od.data;
-  const[h0,h1,h2,h3,h4,h5,h6,h7]=Hm;
-  for(let y=0;y<h;y++){for(let x=0;x<w;x++){const u=x+.5,v=y+.5,z=h6*u+h7*v+1;let sx=(h0*u+h1*v+h2)/z-.5,sy=(h3*u+h4*v+h5)/z-.5;
-    if(sx<0)sx=0;if(sy<0)sy=0;if(sx>SW-1.001)sx=SW-1.001;if(sy>SH-1.001)sy=SH-1.001;
-    const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,i0=(y0*SW+x0)*4,i1=i0+4,i2=i0+SW*4,i3=i2+4,di=(y*w+x)*4;
-    for(let c=0;c<3;c++){const t=sd[i0+c]+(sd[i1+c]-sd[i0+c])*fx,bb=sd[i2+c]+(sd[i3+c]-sd[i2+c])*fx;D[di+c]=t+(bb-t)*fy}D[di+3]=255}}
+  const k=Math.min(1,OUT_MAX/Math.max(w,h));w=Math.max(8,Math.round(w*k));h=Math.max(8,Math.round(h*k));
+  const [h0,h1,h2,h3,h4,h5,h6,h7]=solveH([[0,0],[w,0],[w,h],[0,h]],q);
+  const SW=src.width,SH=src.height,sd=ctx(src).getImageData(0,0,SW,SH).data;
+  const o=mk(w,h),ox=ctx(o),od=ox.createImageData(w,h),D=od.data,mx=SW-1.001,my=SH-1.001,S4=SW*4;
+  let di=0;
+  for(let y=0;y<h;y++){
+    const v=y+.5;let nx=h0*.5+h1*v+h2,ny=h3*.5+h4*v+h5,nz=h6*.5+h7*v+1;
+    for(let x=0;x<w;x++){
+      const iz=1/nz;let sx=nx*iz-.5,sy=ny*iz-.5;nx+=h0;ny+=h3;nz+=h6;
+      if(sx<0)sx=0;else if(sx>mx)sx=mx;if(sy<0)sy=0;else if(sy>my)sy=my;
+      const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,i0=y0*S4+x0*4,i2=i0+S4;
+      let a=sd[i0],b=sd[i0+4],t=a+(b-a)*fx;a=sd[i2];b=sd[i2+4];D[di]=t+(a+(b-a)*fx-t)*fy;
+      a=sd[i0+1];b=sd[i0+5];t=a+(b-a)*fx;a=sd[i2+1];b=sd[i2+5];D[di+1]=t+(a+(b-a)*fx-t)*fy;
+      a=sd[i0+2];b=sd[i0+6];t=a+(b-a)*fx;a=sd[i2+2];b=sd[i2+6];D[di+2]=t+(a+(b-a)*fx-t)*fy;
+      D[di+3]=255;di+=4;
+    }
+  }
   ox.putImageData(od,0,0);return o;
 }
 
-/* ---------- filtros ---------- */
+/* ---------- filtros (con tablas precalculadas) ---------- */
+const LUT_N=1024,lutMejor=new Uint8ClampedArray(LUT_N+1),lutBN=new Uint8ClampedArray(LUT_N+1);
+for(let i=0;i<=LUT_N;i++){const r=i/LUT_N;let v=(r-.12)/(.92-.12);v=v<0?0:v>1?1:v;lutMejor[i]=Math.pow(v,1.25)*255;let u=(r-.55)/(.88-.55);u=u<0?0:u>1?1:u;lutBN[i]=u*u*(3-2*u)*255}
 function filt(c,f){
   if(f==='color')return c;
-  const w=c.width,h=c.height,x=c.getContext('2d',{willReadFrequently:true}),id=x.getImageData(0,0,w,h),d=id.data;
-  if(f==='gris'){for(let i=0;i<d.length;i+=4){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i]=d[i+1]=d[i+2]=g}x.putImageData(id,0,0);return c}
-  // fondo estimado: reducir, filtro de máximo (quita el texto), ampliar suavizado
-  const sw=48,sh=Math.max(2,Math.round(h*sw/w)),s=document.createElement('canvas');s.width=sw;s.height=sh;const sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(c,0,0,sw,sh);
-  let sd=sx.getImageData(0,0,sw,sh);
-  for(let pass=0;pass<2;pass++){const a=sd.data,o=new Uint8ClampedArray(a);for(let y=0;y<sh;y++)for(let xx=0;xx<sw;xx++){for(let ch=0;ch<3;ch++){let m=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=Math.min(sw-1,Math.max(0,xx+dx)),Y=Math.min(sh-1,Math.max(0,y+dy));const v=a[(Y*sw+X)*4+ch];if(v>m)m=v}o[(y*sw+xx)*4+ch]=m}}sd=new ImageData(o,sw,sh)}
-  sx.putImageData(sd,0,0);
-  const bgc=document.createElement('canvas');bgc.width=w;bgc.height=h;const bx=bgc.getContext('2d',{willReadFrequently:true});bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(s,0,0,w,h);
+  const w=c.width,h=c.height,x=ctx(c),id=x.getImageData(0,0,w,h),d=id.data,n=d.length;
+  if(f==='gris'){for(let i=0;i<n;i+=4){const g=(77*d[i]+150*d[i+1]+29*d[i+2])>>8;d[i]=d[i+1]=d[i+2]=g}x.putImageData(id,0,0);return c}
+  // fondo del papel: reducir, filtro de máximo (borra el texto) y ampliar suavizado
+  const sw=48,sh=Math.max(2,Math.round(h*sw/w)),s=mk(sw,sh),sx=ctx(s);sx.drawImage(c,0,0,sw,sh);
+  let a=sx.getImageData(0,0,sw,sh).data;
+  for(let pass=0;pass<2;pass++){const o=new Uint8ClampedArray(a);for(let y=0;y<sh;y++)for(let xx=0;xx<sw;xx++)for(let ch=0;ch<3;ch++){let m=0;for(let dy=-1;dy<=1;dy++){const Y=y+dy<0?0:y+dy>=sh?sh-1:y+dy;for(let dx=-1;dx<=1;dx++){const X=xx+dx<0?0:xx+dx>=sw?sw-1:xx+dx;const v=a[(Y*sw+X)*4+ch];if(v>m)m=v}}o[(y*sw+xx)*4+ch]=m}a=o}
+  sx.putImageData(new ImageData(a,sw,sh),0,0);
+  const bc=mk(w,h),bx=ctx(bc);bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(s,0,0,w,h);
   const bg=bx.getImageData(0,0,w,h).data;
-  for(let i=0;i<d.length;i+=4){
-    if(f==='bn'){const g=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/Math.max(1,.299*bg[i]+.587*bg[i+1]+.114*bg[i+2]);let v=(g-.55)/(.88-.55);v=v<0?0:v>1?1:v;v=v*v*(3-2*v);d[i]=d[i+1]=d[i+2]=v*255}
-    else{for(let ch=0;ch<3;ch++){let v=d[i+ch]/Math.max(1,bg[i+ch]);v=(v-.12)/(.92-.12);v=v<0?0:v>1?1:v;d[i+ch]=Math.pow(v,1.25)*255}}
+  if(f==='bn'){
+    for(let i=0;i<n;i+=4){const L=77*d[i]+150*d[i+1]+29*d[i+2],B=77*bg[i]+150*bg[i+1]+29*bg[i+2]+1;let r=(L*LUT_N/B)|0;if(r>LUT_N)r=LUT_N;d[i]=d[i+1]=d[i+2]=lutBN[r]}
+  }else{
+    for(let i=0;i<n;i+=4){
+      let r=(d[i]*LUT_N/(bg[i]+1))|0;d[i]=lutMejor[r>LUT_N?LUT_N:r];
+      r=(d[i+1]*LUT_N/(bg[i+1]+1))|0;d[i+1]=lutMejor[r>LUT_N?LUT_N:r];
+      r=(d[i+2]*LUT_N/(bg[i+2]+1))|0;d[i+2]=lutMejor[r>LUT_N?LUT_N:r];
+    }
   }
   x.putImageData(id,0,0);return c;
 }
-function rotate(c,r){if(!r)return c;const o=document.createElement('canvas'),odd=r%2;o.width=odd?c.height:c.width;o.height=odd?c.width:c.height;const x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(r*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
+function rotate(c,r){if(!r)return c;const odd=r%2,o=mk(odd?c.height:c.width,odd?c.width:c.height),x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(r*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
 
-async function process(pg){
-  await new Promise(r=>setTimeout(r,20));
-  const out=rotate(filt(warp(pg.src,pg.q),pg.f),pg.rot);
-  pg.w=out.width;pg.h=out.height;pg.outBlob=await jpeg(out,.85);pg.thumbBlob=await thumbOf(out);
-  if(pg.url)URL.revokeObjectURL(pg.url);pg.url=URL.createObjectURL(pg.thumbBlob);
+/* Proceso completo de una página: devuelve el resultado listo para guardar */
+async function render(src,q,f,rot){const out=rotate(filt(warp(src,q),f),rot);return{w:out.width,h:out.height,outBlob:await jpeg(out,.82),thumbBlob:await thumb(out,360)}}
+
+G.BSA={mk,jpeg,fromImage,thumb,detect,inset,full,warp,filt,rotate,render};
+})(typeof window!=='undefined'?window:self);
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+let docs=[],curDoc=null,pages=[],fmt='pdf';
+const p2=n=>String(n).padStart(2,'0');
+const stamp=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}${p2(d.getMinutes())}`;
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let dl=null;
+try{window.claude&&claude.use&&claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
+if('serviceWorker' in navigator&&/netlify|github\.io|localhost/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- almacenamiento en el móvil (IndexedDB) ---------- */
+let db=null,mem={docs:new Map(),pages:new Map()},persistOK=true;
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('bsscan',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('docs',{keyPath:'id'});d.createObjectStore('pages',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function req(store,mode,fn){if(!db){return Promise.resolve(fn(null))}return new Promise((res,rej)=>{const t=db.transaction(store,mode),o=t.objectStore(store),r=fn(o);t.oncomplete=()=>res(r&&'result' in r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const put=(st,v)=>db?req(st,'readwrite',o=>o.put(v)):(mem[st].set(v.id,v),Promise.resolve());
+const get=(st,id)=>db?req(st,'readonly',o=>o.get(id)):Promise.resolve(mem[st].get(id));
+const del=(st,id)=>db?req(st,'readwrite',o=>o.delete(id)):(mem[st].delete(id),Promise.resolve());
+const all=st=>db?req(st,'readonly',o=>o.getAll()):Promise.resolve([...mem[st].values()]);
+
+/* ---------- utilidades de imagen ---------- */
+function imgFromBlob(b){return new Promise((res,rej)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),0)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+async function blobCanvas(b,M=4000){const im=await imgFromBlob(b),s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c}
+function setThumb(p){if(p.url)URL.revokeObjectURL(p.url);p.url=URL.createObjectURL(p.thumbBlob)}
+
+/* ---------- procesado en segundo plano (varios núcleos a la vez) ---------- */
+const WORKER=`
+self.onmessage=async e=>{const m=e.data;try{
+ if(m.type==='add'){const src=BSA.fromImage(m.bmp,1e9);m.bmp.close&&m.bmp.close();const q=BSA.detect(src);const r=await BSA.render(src,q,m.f,0);self.postMessage(Object.assign({stage:'out',q},r));self.postMessage({stage:'src',srcBlob:await BSA.jpeg(src,.85)})}
+ else{const b=await createImageBitmap(m.srcBlob);const src=BSA.fromImage(b,1e9);b.close&&b.close();const r=await BSA.render(src,m.q,m.f,m.rot);self.postMessage(Object.assign({stage:'out'},r));self.postMessage({stage:'done'})}
+}catch(err){self.postMessage({stage:'error',msg:String(err&&err.message||err)})}};`;
+const POOL=[],queue=[];
+(function(){try{
+  if(typeof OffscreenCanvas==='undefined'||!window.Worker||!window.createImageBitmap)return;
+  const url=URL.createObjectURL(new Blob([$('#algo').textContent+WORKER],{type:'text/javascript'}));
+  const n=Math.min(3,Math.max(1,(navigator.hardwareConcurrency||2)-1));
+  for(let i=0;i<n;i++){const slot={w:new Worker(url),job:null};
+    slot.w.onmessage=e=>{const j=slot.job;if(!j)return;const m=e.data;if(m.stage==='error'){slot.job=null;j.rej(new Error(m.msg));pump();return}j.on(m);if(m.stage===j.end){slot.job=null;j.res();pump()}};
+    slot.w.onerror=e=>{e.preventDefault&&e.preventDefault();const j=slot.job;slot.job=null;if(j)j.rej(new Error('worker'));pump()};
+    POOL.push(slot)}
+}catch(e){POOL.length=0}})();
+function pump(){for(const s of POOL)if(!s.job&&queue.length){const j=queue.shift();s.job=j;try{s.w.postMessage(j.msg,j.tr)}catch(e){s.job=null;j.rej(e)}}}
+async function inline(msg,on){
+  if(msg.type==='add'){const src=BSA.fromImage(msg.bmp,1e9);const q=BSA.detect(src);on(Object.assign({stage:'out',q},await BSA.render(src,q,msg.f,0)));on({stage:'src',srcBlob:await BSA.jpeg(src,.85)})}
+  else{const src=await blobCanvas(msg.srcBlob,1e9);on(Object.assign({stage:'out'},await BSA.render(src,msg.q,msg.f,msg.rot)))}
 }
+function runJob(msg,tr,on){if(!POOL.length)return inline(msg,on);return new Promise((res,rej)=>{queue.push({msg,tr,on,res,rej,end:msg.type==='add'?'src':'done'});pump()})}
+function limiter(n){let act=0;const w=[];const next=()=>{if(act<n&&w.length){act++;const[f,res,rej]=w.shift();f().then(res,rej).finally(()=>{act--;next()})}};return f=>new Promise((res,rej)=>{w.push([f,res,rej]);next()})}
+async function processAdd(pg,canvas){
+  const go=async useInline=>{const bmp=await createImageBitmap(canvas);const on=m=>{if(m.stage==='out'){pg.q=m.q;pg.w=m.w;pg.h=m.h;pg.outBlob=m.outBlob;pg.thumbBlob=m.thumbBlob;setThumb(pg);pg.busy=false;render()}else if(m.stage==='src')pg.srcBlob=m.srcBlob};
+    return useInline?inline({type:'add',bmp,f:pg.f},on):runJob({type:'add',bmp,f:pg.f},[bmp],on)};
+  try{await go(false)}catch(e){POOL.length=0;await go(true)}
+}
+async function processRedo(pg){
+  const on=m=>{if(m.stage==='out'){pg.w=m.w;pg.h=m.h;pg.outBlob=m.outBlob;pg.thumbBlob=m.thumbBlob;setThumb(pg)}};
+  const msg={type:'redo',srcBlob:pg.srcBlob,q:pg.q,f:pg.f,rot:pg.rot};
+  try{await runJob(msg,[],on)}catch(e){POOL.length=0;await inline(msg,on)}
+}
+
 const pageRec=p=>({id:p.id,doc:curDoc.id,srcBlob:p.srcBlob,outBlob:p.outBlob,thumbBlob:p.thumbBlob,w:p.w,h:p.h,q:p.q,f:p.f,rot:p.rot});
 async function savePage(p){try{await put('pages',pageRec(p))}catch(e){storageFail()}}
 async function saveDoc(){
-  if(!curDoc)return;curDoc.pages=pages.filter(p=>!p.busy||p.outBlob).map(p=>p.id);curDoc.updated=Date.now();curDoc.cover=pages[0]&&pages[0].thumbBlob||null;
+  if(!curDoc)return;curDoc.pages=pages.filter(p=>p.outBlob&&p.srcBlob).map(p=>p.id);curDoc.updated=Date.now();curDoc.cover=pages[0]&&pages[0].thumbBlob||null;
   try{await put('docs',{id:curDoc.id,name:curDoc.name,created:curDoc.created,updated:curDoc.updated,pages:curDoc.pages,cover:curDoc.cover})}catch(e){storageFail()}
   const i=docs.findIndex(d=>d.id===curDoc.id);if(i<0)docs.push(curDoc);
 }
@@ -346,20 +404,21 @@ $('#docs').addEventListener('click',e=>{const b=e.target.closest('[data-open]');
 
 /* ---------- añadir páginas ---------- */
 async function addFiles(files,openEditor){
-  files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name));
+  files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
   if(!files.length)return;
   if(!curDoc)newDoc();
-  let first=null;
-  for(const f of files){
-    const pg={id:newId(),src:null,srcBlob:null,q:null,f:'mejor',rot:0,url:'',busy:true};
-    pages.push(pg);render();
-    try{pg.src=await blobCanvas(f);pg.srcBlob=await jpeg(pg.src,.9)}catch(e){pages.splice(pages.indexOf(pg),1);toast('No se pudo abrir una de las imágenes');render();continue}
-    pg.q=detect(pg.src);await process(pg);await savePage(pg);pg.busy=false;await saveDoc();
-    if(!(openEditor&&files.length===1))pg.src=null;
-    render();if(!first)first=pg;
-  }
-  if(openEditor&&first&&files.length===1)openEd(first);
-  else if(files.length>1)toast(`${files.length} páginas añadidas y guardadas. Toca una para ajustarla.`);
+  const single=openEditor&&files.length===1,docAt=curDoc;
+  const pgs=files.map(()=>({id:newId(),src:null,srcBlob:null,outBlob:null,q:null,f:'mejor',rot:0,url:'',busy:true}));
+  pages.push(...pgs);render();
+  const lim=limiter(Math.max(1,POOL.length));let ok=0;
+  await Promise.all(files.map((f,i)=>lim(async()=>{const pg=pgs[i];
+    try{const c=await blobCanvas(f,2000);if(single)pg.src=c;await processAdd(pg,c);
+      if(curDoc!==docAt)return;await savePage(pg);ok++;await saveDoc()}
+    catch(e){const k=pages.indexOf(pg);if(k>=0)pages.splice(k,1);toast('No se pudo abrir una de las imágenes');render()}
+  })));
+  render();
+  if(single&&ok)openEd(pgs[0]);
+  else if(ok>1)toast(`${ok} páginas añadidas y guardadas. Toca una para ajustarla.`);
 }
 document.querySelectorAll('.addCam').forEach(i=>i.addEventListener('change',e=>{addFiles(e.target.files,true);e.target.value=''}));
 document.querySelectorAll('.addMany').forEach(i=>i.addEventListener('change',e=>{addFiles(e.target.files,false);e.target.value=''}));
@@ -395,7 +454,7 @@ document.querySelectorAll('[data-fmt]').forEach(b=>b.addEventListener('click',()
 /* ---------- editor de esquinas ---------- */
 let cur=null,eq=null,ef='mejor',er=0,drag=-1,view={s:1,ox:0,oy:0},ptr=null;
 const cv=$('#cv'),stage=$('#stage');
-async function openEd(p){if(!p.src){try{p.src=await blobCanvas(p.srcBlob)}catch(e){toast('No se pudo abrir la página');return}}cur=p;eq=p.q.map(a=>a.slice());ef=p.f;er=p.rot;$('#edTitle').textContent=`Página ${pages.indexOf(p)+1}`;$('#ed').classList.add('on');setF();requestAnimationFrame(draw)}
+async function openEd(p){if(!p.srcBlob&&!p.src){toast('Un momento, la página aún se está guardando');return}if(!p.src){try{p.src=await blobCanvas(p.srcBlob)}catch(e){toast('No se pudo abrir la página');return}}cur=p;eq=p.q.map(a=>a.slice());ef=p.f;er=p.rot;$('#edTitle').textContent=`Página ${pages.indexOf(p)+1}`;$('#ed').classList.add('on');setF();requestAnimationFrame(draw)}
 function closeEd(){$('#ed').classList.remove('on');cur=null}
 function setF(){document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===ef))}
 function draw(){
@@ -423,12 +482,12 @@ stage.addEventListener('pointerdown',e=>{if(!cur)return;const r=stage.getBoundin
 stage.addEventListener('pointermove',e=>{if(drag<0)return;const r=stage.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;ptr=[px,py];eq[drag]=toI(px+grab[0],py+grab[1]);draw()});
 const up=()=>{if(drag<0)return;drag=-1;ptr=null;draw()};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 new ResizeObserver(()=>draw()).observe(stage);
-$('#edAuto').onclick=()=>{eq=detect(cur.src);draw()};
-$('#edAll').onclick=()=>{eq=full(cur.src);draw()};
+$('#edAuto').onclick=()=>{eq=BSA.detect(cur.src);draw()};
+$('#edAll').onclick=()=>{eq=BSA.full(cur.src);draw()};
 $('#edRot').onclick=()=>{er=(er+1)%4;toast(`El resultado se girará ${er*90}°`,1600)};
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ef=b.dataset.f;setF()});
 $('#edCancel').onclick=()=>{const p=cur;closeEd();if(p&&!p.busy)p.src=null};
-$('#edOk').onclick=async()=>{const p=cur;if(!p)return;closeEd();p.q=eq;p.f=ef;p.rot=er;p.busy=true;render();try{await process(p);await savePage(p);await saveDoc()}catch(e){toast('No se pudo guardar el cambio')}p.src=null;p.busy=false;render()};
+$('#edOk').onclick=async()=>{const p=cur;if(!p)return;closeEd();p.q=eq;p.f=ef;p.rot=er;p.busy=true;render();try{await processRedo(p);await savePage(p);await saveDoc()}catch(e){toast('No se pudo guardar el cambio')}p.src=null;p.busy=false;render()};
 
 
 
