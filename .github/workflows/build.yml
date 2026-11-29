@@ -13,6 +13,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ordenar archivos en carpetas
+        run: |
+          set -e
+          M=proj/app/src/main
+          mkdir -p $M/java/com/bsscan/app $M/assets $M/res/xml $M/res/values $M/res/mipmap-xxxhdpi
+          APP_GRADLE=$(grep -l "namespace" build*.gradle | head -1)
+          cp "$APP_GRADLE" proj/app/build.gradle
+          printf "plugins {\n    id 'com.android.application' version '8.5.2' apply false\n}\n" > proj/build.gradle
+          cp settings.gradle gradle.properties proj/
+          cp MainActivity.java $M/java/com/bsscan/app/
+          cp AndroidManifest.xml $M/
+          cp index.html $M/assets/
+          cp file_paths.xml $M/res/xml/
+          cp styles.xml $M/res/values/
+          cp icon-192.png $M/res/mipmap-xxxhdpi/ic_launcher.png
+          find proj -type f | sort
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,15 +42,16 @@ jobs:
           gradle-version: '8.9'
 
       - name: Compilar
+        working-directory: proj
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Preparar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk BS-Scan.apk
+        run: cp proj/app/build/outputs/apk/debug/app-debug.apk BS-Scan.apk
 
       - name: Publicar para descargar
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: BS Scan 1.0.${{ github.run_number }}
+          tag_name: v1.1.${{ github.run_number }}
+          name: BS Scan 1.1.${{ github.run_number }}
           body: Descarga BS-Scan.apk en el móvil e instálalo.
           files: BS-Scan.apk
