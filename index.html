@@ -114,6 +114,11 @@ main{max-width:900px;margin:0 auto;padding:8px max(4vw,16px) 150px}
 .doc[aria-pressed=true] .ck svg{opacity:1}
 .selecting{padding-bottom:90px}
 .bar .selin{grid-template-columns:auto auto minmax(0,1fr)}
+.pg .pck{position:absolute;top:14px;left:14px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);border:2px solid var(--line);display:grid;place-items:center;pointer-events:none}
+.pg .pck svg{width:18px;height:18px;opacity:0}
+.pg.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.pg.on .pck{background:var(--acc);border-color:var(--acc);color:#fff}
+.pg.on .pck svg{opacity:1}
 .docfoot{display:flex;justify-content:center;margin-top:22px}
 .danger{color:var(--bad);font-weight:600;min-height:44px;padding:0 14px;border-radius:10px}
 .danger.armed{background:var(--bad);color:#fff}
@@ -211,6 +216,7 @@ main{max-width:900px;margin:0 auto;padding:8px max(4vw,16px) 150px}
   </section>
   <section id="docView" hidden>
     <label class="name"><span>Nombre</span><input id="docName" autocomplete="off" spellcheck="false"></label>
+    <div class="selrow" id="pselRow" hidden><button class="btn selbtn" id="pselToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></svg>Elegir páginas para enviar</button></div>
     <div class="grid" id="grid" aria-label="Páginas"></div>
     <div class="docfoot"><button class="danger" id="delDoc">Borrar documento</button></div>
   </section>
@@ -259,6 +265,13 @@ main{max-width:900px;margin:0 auto;padding:8px max(4vw,16px) 150px}
     <button class="btn" id="selCancel">Cancelar</button>
     <button class="btn" id="selAll">Todos</button>
     <button class="btn pri" id="selShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg><span id="selTxt">Enviar</span></button>
+  </div>
+</div>
+<div class="bar" id="pselBar" hidden>
+  <div class="in selin">
+    <button class="btn" id="pselCancel">Cancelar</button>
+    <button class="btn" id="pselAll">Todas</button>
+    <button class="btn pri" id="pselShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg><span id="pselTxt">Elige páginas</span></button>
   </div>
 </div>
 <div class="pv" id="pv" role="dialog" aria-label="Lector de PDF">
@@ -484,6 +497,7 @@ let warned=false;function storageFail(){if(!warned){warned=true;toast('No hay es
 
 /* ---------- navegación ---------- */
 function show(view){
+  pselMode=false;psel.clear();$('#pselBar').hidden=true;
   const inDoc=view==='doc';$('#logo').hidden=inDoc;$('#home').hidden=inDoc;$('#docView').hidden=!inDoc;$('#bar').hidden=!inDoc;$('#back').hidden=!inDoc;
   $('#hTitle').textContent=inDoc?'Documento':'BS Scan';window.scrollTo(0,0);
   if(inDoc)render();else renderHome();
@@ -499,7 +513,7 @@ async function openDoc(id){selMode=false;sel.clear();$('#selBar').hidden=true;
   render();
 }
 $('#back').onclick=goHome;
-window.bsBack=()=>{if(padDone){padDone(null);return true}if(placeDone){placeDone(null);return true}if(pv){closePdf();return true}if(selMode&&!curDoc){setSel(false);return true}if(cur){closeEd();return true}if(curDoc){goHome();return true}return false};
+window.bsBack=()=>{if(padDone){padDone(null);return true}if(placeDone){placeDone(null);return true}if(pv){closePdf();return true}if(selMode&&!curDoc){setSel(false);return true}if(pselMode){setPsel(false);return true}if(cur){closeEd();return true}if(curDoc){goHome();return true}return false};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')bsBack()});
 let nameT;$('#docName').addEventListener('input',e=>{if(!curDoc)return;curDoc.name=e.target.value;clearTimeout(nameT);nameT=setTimeout(()=>{if(pages.length)saveDoc()},400)});
 
@@ -581,10 +595,15 @@ function render(){
   $('#count').textContent=n?`${n} ${n===1?'página':'páginas'}`:'';
   $('#shareTxt').textContent=fmt==='pdf'?'Compartir PDF':(n>1?'Compartir JPGs':'Compartir JPG');
   $('#share').disabled=!n;
+  $('#pselRow').hidden=n<2||pselMode;$('#bar').hidden=pselMode;$('#pselBar').hidden=!pselMode;$('#delDoc').hidden=pselMode;
+  if(pselMode){const k=psel.size;$('#pselShare').disabled=!k;$('#pselTxt').textContent=k?(fmt==='pdf'?`Enviar ${k} pág.`:`Enviar ${k} JPG`):'Elige páginas';$('#pselAll').textContent=k===n?'Ninguna':'Todas'}
+  const CKS='<span class="pck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span>';
+  if(pselMode){$('#grid').innerHTML=pages.map((p,i)=>`<div class="pg${psel.has(p.id)?' on':''}"><button class="th" data-pick="${p.id}" aria-pressed="${psel.has(p.id)}" aria-label="Elegir página ${i+1}">${p.url?`<img src="${p.url}" alt="">`:''}</button>${CKS}<div class="row"><b>${i+1}</b></div></div>`).join('');return}
   $('#grid').innerHTML=n?pages.map((p,i)=>`<div class="pg"><button class="th" data-edit="${p.id}" aria-label="Ajustar página ${i+1}">${p.url?`<img src="${p.url}" alt="">`:''}</button>${p.busy?'<div class="busy">Procesando…</div>':''}<div class="row"><b>${i+1}</b><button class="ic" data-mv="${p.id}" data-d="-1" aria-label="Mover antes" ${i===0?'disabled':''}>${I.up}</button><button class="ic" data-mv="${p.id}" data-d="1" aria-label="Mover después" ${i===n-1?'disabled':''}>${I.dn}</button><button class="ic" data-del="${p.id}" aria-label="Borrar página" style="${pendingDel===p.id?'color:var(--bad);background:var(--acc2)':''}">${I.del}</button></div></div>`).join(''):'<p class="note" style="grid-column:1/-1">Este documento no tiene páginas. Añade una con Foto o Galería.</p>';
 }
 $('#grid').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;const find=id=>pages.findIndex(p=>p.id===id);
+  if(t.dataset.pick){const id=t.dataset.pick;psel.has(id)?psel.delete(id):psel.add(id);render();return}
   if(t.dataset.edit){const p=pages[find(t.dataset.edit)];if(p&&!p.busy)openEd(p)}
   else if(t.dataset.mv){const i=find(t.dataset.mv),j=i+ +t.dataset.d;if(j>=0&&j<pages.length){[pages[i],pages[j]]=[pages[j],pages[i]];pendingDel=null;render();saveDoc()}}
   else if(t.dataset.del){const id=t.dataset.del;if(pendingDel!==id){pendingDel=id;render();toast('Toca otra vez la papelera para borrar');return}
@@ -673,17 +692,25 @@ async function shareFiles(files,base){
     files.forEach((f,i)=>setTimeout(()=>anchorSave(f),i*400));
     toast(files.length===1?`Descargado: ${files[0].name}`:`${files.length} archivos descargados`,4200);
 }
-$('#share').addEventListener('click',async()=>{
-  if(!pages.length)return;if(pages.some(p=>p.busy)){toast('Espera a que terminen de procesarse las páginas');return}
-  const btn=$('#share');btn.disabled=true;const base=safe($('#docName').value);
+async function sharePages(list,btn){
+  if(!list.length)return;if(list.some(p=>p.busy)){toast('Espera a que terminen de procesarse las páginas');return}
+  btn.disabled=true;const base=safe($('#docName').value);
   try{
     let files;
-    if(fmt==='pdf')files=[new File([await makePDF()],base+'.pdf',{type:'application/pdf'})];
-    else files=pages.map((p,i)=>new File([p.outBlob],pages.length>1?`${base} - ${i+1}.jpg`:base+'.jpg',{type:'image/jpeg'}));
-    await shareFiles(files,base);
+    if(fmt==='pdf')files=[new File([await makePDF(list)],base+'.pdf',{type:'application/pdf'})];
+    else files=list.map(p=>{const i=pages.indexOf(p)+1;return new File([p.outBlob],pages.length>1?`${base} - ${i}.jpg`:base+'.jpg',{type:'image/jpeg'})});
+    await shareFiles(files,base);return true;
   }catch(e){toast('Algo falló al crear el archivo')}
   finally{btn.disabled=false}
-});
+}
+$('#share').addEventListener('click',()=>sharePages(pages,$('#share')));
+/* elegir páginas sueltas para enviar */
+let pselMode=false;const psel=new Set();
+function setPsel(on){pselMode=on;psel.clear();pendingDel=null;render()}
+$('#pselToggle').onclick=()=>{setPsel(true);toast(fmt==='pdf'?'Toca las páginas que quieras enviar. Irán juntas en un PDF.':'Toca las páginas que quieras enviar como JPG.',3200)};
+$('#pselCancel').onclick=()=>setPsel(false);
+$('#pselAll').onclick=()=>{if(psel.size===pages.length)psel.clear();else pages.forEach(p=>psel.add(p.id));render()};
+$('#pselShare').onclick=async()=>{const list=pages.filter(p=>psel.has(p.id));if(await sharePages(list,$('#pselShare')))setPsel(false)};
 
 
 /* ---------- lector de PDF ---------- */
