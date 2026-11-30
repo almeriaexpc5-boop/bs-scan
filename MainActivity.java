@@ -6,7 +6,9 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.database.Cursor;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -26,6 +28,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
@@ -36,6 +39,11 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private Uri cameraUri;
+    private Uri pdfUri;
+    private String pdfName = "Documento.pdf";
+    private boolean pdfPending = false;
+    private int pdfSeq = 0;
+    private boolean pageReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +52,16 @@ public class MainActivity extends Activity {
         // La app se sirve desde dentro del propio APK: no necesita internet
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/opened/", path -> {
+                    // PDF abierto desde otra app ("Abrir con BS Scan")
+                    try {
+                        if (pdfUri == null) return null;
+                        InputStream in = getContentResolver().openInputStream(pdfUri);
+                        return in == null ? null : new WebResourceResponse("application/pdf", null, in);
+                    } catch (Exception e) {
+                        return null;
+                    }
+                })
                 .build();
 
         web = new WebView(this);
@@ -77,7 +95,15 @@ public class MainActivity extends Activity {
                 fileCallback = callback;
                 cameraUri = null;
                 Intent intent;
-                if (params.isCaptureEnabled()) {
+                boolean wantsPdf = false;
+                String[] types = params.getAcceptTypes();
+                if (types != null) for (String t : types) if (t != null && t.contains("pdf")) wantsPdf = true;
+                if (wantsPdf) {
+                    Intent p = new Intent(Intent.ACTION_GET_CONTENT);
+                    p.addCategory(Intent.CATEGORY_OPENABLE);
+                    p.setType("application/pdf");
+                    intent = Intent.createChooser(p, "Elige un PDF");
+                } else if (params.isCaptureEnabled()) {
                     intent = cameraIntent();
                     if (intent == null) intent = galleryIntent(false);
                 } else {
@@ -96,6 +122,48 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
+        handleIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
+    }
+
+    /** Recibe PDFs abiertos o compartidos desde otras apps. */
+    private void handleIntent(Intent intent) {
+        if (intent == null) return;
+        Uri uri = null;
+        String action = intent.getAction();
+        if (Intent.ACTION_VIEW.equals(action)) uri = intent.getData();
+        else if (Intent.ACTION_SEND.equals(action)) uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (uri == null) return;
+        pdfUri = uri;
+        pdfName = displayName(uri);
+        pdfSeq++;
+        if (pageReady) {
+            final String js = "window.bsOpenPdf&&bsOpenPdf(" + JSONObject.quote(pdfUrl()) + "," + JSONObject.quote(pdfName) + ")";
+            web.post(() -> web.evaluateJavascript(js, null));
+        } else {
+            pdfPending = true;
+        }
+    }
+
+    private String pdfUrl() {
+        return "https://appassets.androidplatform.net/opened/doc" + pdfSeq + ".pdf";
+    }
+
+    private String displayName(Uri uri) {
+        String name = null;
+        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) name = c.getString(0);
+        } catch (Exception ignored) {
+        }
+        if (name == null) name = uri.getLastPathSegment();
+        if (name == null || name.isEmpty()) name = "Documento.pdf";
+        return name;
     }
 
     private Intent cameraIntent() {
@@ -165,6 +233,21 @@ public class MainActivity extends Activity {
 
     /** Puente para que la página pueda abrir el menú de compartir de Android (WhatsApp, correo…). */
     private class Bridge {
+        @JavascriptInterface
+        public String pendingPdf() {
+            pageReady = true;
+            if (!pdfPending || pdfUri == null) return "";
+            pdfPending = false;
+            try {
+                JSONObject o = new JSONObject();
+                o.put("url", pdfUrl());
+                o.put("name", pdfName);
+                return o.toString();
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public void share(String json) {
             try {
