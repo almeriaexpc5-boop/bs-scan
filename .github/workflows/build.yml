@@ -24,17 +24,19 @@ jobs:
           cp settings.gradle gradle.properties proj/
           cp MainActivity.java $M/java/com/bsscan/app/
           cp AndroidManifest.xml $M/
-          cp index.html pdf.min.js pdf.worker.min.js $M/assets/
+          cp index.html *.js $M/assets/
           cp file_paths.xml $M/res/xml/
           cp styles.xml $M/res/values/
           cp icon-192.png $M/res/mipmap-xxxhdpi/ic_launcher.png
+          # misma clave de firma en todas las versiones, para poder actualizar la app
+          cp debug.keystore proj/app/debug.keystore
+          printf "\nandroid {\n    signingConfigs {\n        debug {\n            storeFile file('debug.keystore')\n            storePassword 'android'\n            keyAlias 'androiddebugkey'\n            keyPassword 'android'\n        }\n    }\n}\n" >> proj/app/build.gradle
           find proj -type f | sort
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
 
       - uses: gradle/actions/setup-gradle@v4
         with:
