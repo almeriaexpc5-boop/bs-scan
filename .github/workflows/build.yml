@@ -24,7 +24,7 @@ jobs:
           cp settings.gradle gradle.properties proj/
           cp MainActivity.java $M/java/com/bsscan/app/
           cp AndroidManifest.xml $M/
-          cp index.html $M/assets/
+          cp index.html pdf.min.js pdf.worker.min.js $M/assets/
           cp file_paths.xml $M/res/xml/
           cp styles.xml $M/res/values/
           cp icon-192.png $M/res/mipmap-xxxhdpi/ic_launcher.png
