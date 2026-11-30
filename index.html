@@ -101,17 +101,58 @@ main{max-width:900px;margin:0 auto;padding:8px max(4vw,16px) 150px}
 .doc small{color:var(--mute);font-size:14px}
 .doc .go{color:var(--mute)}
 .doc .go svg{width:20px;height:20px}
+.selrow{display:flex;justify-content:flex-end;margin:-4px 0 8px}
+.link{color:var(--acc);font-weight:600;font-size:15px;min-height:40px;padding:0 4px}
+.doc .ck{display:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);place-items:center;flex:none}
+.doc .ck svg{width:16px;height:16px;opacity:0}
+.selecting .doc{grid-template-columns:26px 64px minmax(0,1fr)}
+.selecting .doc .ck{display:grid}
+.selecting .doc .go{display:none}
+.doc[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.doc[aria-pressed=true] .ck{background:var(--acc);border-color:var(--acc);color:#fff}
+.doc[aria-pressed=true] .ck svg{opacity:1}
+.selecting{padding-bottom:90px}
+.bar .selin{grid-template-columns:auto auto minmax(0,1fr)}
 .docfoot{display:flex;justify-content:center;margin-top:22px}
 .danger{color:var(--bad);font-weight:600;min-height:44px;padding:0 14px;border-radius:10px}
 .danger.armed{background:var(--bad);color:#fff}
 .note{font-size:13px;color:var(--mute);text-align:center;margin-top:18px}
 @media(max-width:480px){.sec .big .btn{padding:0 12px}}
+
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px;margin-left:auto}
+.btn.sm svg{width:18px;height:18px}
+.sg{position:fixed;inset:0;z-index:40;background:rgba(10,14,18,.6);display:none;place-items:center;padding:16px}
+.sg.on{display:grid}
+.sgbox{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;width:min(100%,560px);display:grid;gap:10px}
+.sgbox b{font-size:18px}
+.sgpad{position:relative;height:clamp(180px,38vh,260px);background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:none;overflow:hidden}
+.sgpad canvas{position:absolute;inset:0;width:100%;height:100%}
+.sgline{position:absolute;left:8%;right:8%;bottom:28%;border-bottom:1.5px dashed #b9c2cc;pointer-events:none}
+.sghint{margin:0;font-size:13px;color:var(--mute)}
+.sgr{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sp{position:fixed;inset:0;z-index:35;background:#2f343a;color:#eef2f6;display:none;grid-template-rows:auto minmax(0,1fr) auto auto}
+.sp.on{display:grid}
+.sptop{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#1c2127}
+.sptop b{flex:1;text-align:center;font-size:16px}
+.sptop .btn,.sptools .btn{background:#2b3846;border-color:#3a4756;color:#eef2f6;min-height:42px}
+.sptop .btn.pri{background:var(--acc);border-color:var(--acc)}
+.spstage{position:relative;display:grid;place-items:center;overflow:hidden}
+.sppage{position:relative;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.sppage>img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.spsig{position:absolute;outline:2px dashed var(--gold);outline-offset:2px;touch-action:none;cursor:move;background:rgba(252,221,95,.12)}
+.spsig img{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
+.sph{position:absolute;right:-16px;bottom:-16px;width:30px;height:30px;border-radius:50%;background:var(--gold);border:3px solid #fff;touch-action:none;cursor:nwse-resize}
+.spmsg{position:absolute;margin:0;color:#c4ccd4}
+.sptools{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px 4px;background:#1c2127}
+.sptools span{min-width:64px;text-align:center;font-weight:600}
+.sphint{margin:0;padding:4px 12px calc(10px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#93a1b0;background:#1c2127}
 .pv{position:fixed;inset:0;z-index:25;background:#2f343a;color:#eef2f6;display:none;grid-template-rows:auto minmax(0,1fr)}
 .pv.on{display:grid}
 .pvtop{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#1c2127}
 .pvtop b{flex:1;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pvtop .back{color:#eef2f6;margin-left:0}
 .pvtop .btn{min-height:42px}
+.pvtop .btn:not(.pri){background:#2b3846;border-color:#3a4756;color:#eef2f6}
 .pvbody{position:relative;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .pvpages{padding:12px;transform-origin:0 0;width:max-content;min-width:100%}
 .pvp{position:relative;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
@@ -162,6 +203,7 @@ main{max-width:900px;margin:0 auto;padding:8px max(4vw,16px) 150px}
           <label class="btn" title="Abrir un PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg>PDF<input type="file" accept="application/pdf,.pdf" class="addPdf"></label>
         </div>
       </div>
+      <div class="selrow"><button class="link" id="selToggle">Seleccionar para enviar</button></div>
       <div class="docs" id="docs"></div>
       <p class="note" id="note">Los escaneos se guardan solo en este móvil.</p>
     </div>
@@ -182,6 +224,7 @@ main{max-width:900px;margin:0 auto;padding:8px max(4vw,16px) 150px}
         <button data-fmt="pdf" aria-pressed="true">PDF</button>
         <button data-fmt="jpg" aria-pressed="false">JPG</button>
       </span>
+      <button class="btn sm" id="signDoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3 0 4-3 6-3s2 2 4 2 3-2 5-2"/><path d="m14 4 4 4-8 8H6v-4z"/></svg>Firmar</button>
     </div>
   </div>
 </div>
@@ -210,15 +253,53 @@ main{max-width:900px;margin:0 auto;padding:8px max(4vw,16px) 150px}
     </div>
   </div>
 </div>
+<div class="bar" id="selBar" hidden>
+  <div class="in selin">
+    <button class="btn" id="selCancel">Cancelar</button>
+    <button class="btn" id="selAll">Todos</button>
+    <button class="btn pri" id="selShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg><span id="selTxt">Enviar</span></button>
+  </div>
+</div>
 <div class="pv" id="pv" role="dialog" aria-label="Lector de PDF">
   <div class="pvtop">
     <button class="back" id="pvClose" aria-label="Cerrar el PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></button>
     <b id="pvName">PDF</b>
+    <button class="btn" id="pvSign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3 0 4-3 6-3s2 2 4 2 3-2 5-2"/><path d="m14 4 4 4-8 8H6v-4z"/></svg><span class="lbl">Firmar</span></button>
     <button class="btn pri" id="pvShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg><span class="lbl">Compartir</span></button>
   </div>
   <div class="pvbody" id="pvBody"><div class="pvpages" id="pvPages"></div><p class="pvmsg" id="pvMsg"></p></div>
   <div class="pvpill" id="pvPill" aria-live="polite"></div>
   <div class="pvzoom"><button id="pvOut" aria-label="Alejar">−</button><button id="pvIn" aria-label="Acercar">+</button></div>
+</div>
+<div class="sg" id="sg" role="dialog" aria-label="Dibujar firma">
+  <div class="sgbox">
+    <b>Dibuja tu firma</b>
+    <div class="sgpad"><canvas id="sgCv"></canvas><span class="sgline"></span></div>
+    <p class="sghint">Firma con el dedo dentro del recuadro. Se guarda en el móvil para la próxima vez.</p>
+    <div class="sgr">
+      <button class="btn" id="sgClear">Borrar</button>
+      <button class="btn" id="sgCancel">Cancelar</button>
+      <button class="btn pri" id="sgOk">Guardar firma</button>
+    </div>
+  </div>
+</div>
+<div class="sp" id="sp" role="dialog" aria-label="Colocar la firma">
+  <div class="sptop">
+    <button class="btn" id="spCancel">Cancelar</button>
+    <b>Coloca la firma</b>
+    <button class="btn pri" id="spOk">Listo</button>
+  </div>
+  <div class="spstage" id="spStage">
+    <div class="sppage" id="spPage"><img id="spImg" alt=""><div class="spsig" id="spSig"><img id="spSigImg" alt="Tu firma"><span class="sph" id="spH" aria-label="Cambiar tamaño"></span></div></div>
+    <p class="spmsg" id="spMsg"></p>
+  </div>
+  <div class="sptools">
+    <button class="btn" id="spPrev" aria-label="Página anterior">‹</button>
+    <span id="spNum">1 / 1</span>
+    <button class="btn" id="spNext" aria-label="Página siguiente">›</button>
+    <button class="btn" id="spNew">Cambiar firma</button>
+  </div>
+  <p class="sphint">Arrastra la firma para moverla y usa la esquina para cambiar el tamaño</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -388,9 +469,10 @@ async function processRedo(pg){
   const on=m=>{if(m.stage==='out'){pg.w=m.w;pg.h=m.h;pg.outBlob=m.outBlob;pg.thumbBlob=m.thumbBlob;setThumb(pg)}};
   const msg={type:'redo',srcBlob:pg.srcBlob,q:pg.q,f:pg.f,rot:pg.rot};
   try{await runJob(msg,[],on)}catch(e){POOL.length=0;await inline(msg,on)}
+  if(pg.sigs&&pg.sigs.length)await burnSigs(pg,pg.sigs);
 }
 
-const pageRec=p=>({id:p.id,doc:curDoc.id,srcBlob:p.srcBlob,outBlob:p.outBlob,thumbBlob:p.thumbBlob,w:p.w,h:p.h,q:p.q,f:p.f,rot:p.rot});
+const pageRec=p=>({id:p.id,doc:curDoc.id,srcBlob:p.srcBlob,outBlob:p.outBlob,thumbBlob:p.thumbBlob,w:p.w,h:p.h,q:p.q,f:p.f,rot:p.rot,sigs:p.sigs||[]});
 async function savePage(p){try{await put('pages',pageRec(p))}catch(e){storageFail()}}
 async function saveDoc(){
   if(!curDoc)return;curDoc.pages=pages.filter(p=>p.outBlob&&p.srcBlob).map(p=>p.id);curDoc.updated=Date.now();curDoc.cover=pages[0]&&pages[0].thumbBlob||null;
@@ -410,13 +492,13 @@ async function goHome(){
   pages.forEach(p=>p.url&&URL.revokeObjectURL(p.url));pages=[];curDoc=null;pendingDel=null;show('home');
 }
 function newDoc(){const t=Date.now();curDoc={id:newId(),name:'BS Scan '+stamp(new Date(t)),created:t,updated:t,pages:[],cover:null};pages=[];$('#docName').value=curDoc.name;show('doc')}
-async function openDoc(id){
+async function openDoc(id){selMode=false;sel.clear();$('#selBar').hidden=true;
   const d=docs.find(x=>x.id===id);if(!d)return;curDoc=d;$('#docName').value=d.name;pages=[];show('doc');
   for(const pid of d.pages){const r=await get('pages',pid).catch(()=>null);if(r)pages.push({...r,src:null,busy:false,url:URL.createObjectURL(r.thumbBlob)})}
   render();
 }
 $('#back').onclick=goHome;
-window.bsBack=()=>{if(pv){closePdf();return true}if(cur){closeEd();return true}if(curDoc){goHome();return true}return false};
+window.bsBack=()=>{if(padDone){padDone(null);return true}if(placeDone){placeDone(null);return true}if(pv){closePdf();return true}if(selMode&&!curDoc){setSel(false);return true}if(cur){closeEd();return true}if(curDoc){goHome();return true}return false};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')bsBack()});
 let nameT;$('#docName').addEventListener('input',e=>{if(!curDoc)return;curDoc.name=e.target.value;clearTimeout(nameT);nameT=setTimeout(()=>{if(pages.length)saveDoc()},400)});
 
@@ -429,10 +511,43 @@ function renderHome(){
   $('#count').textContent=docs.length?`${docs.length} ${docs.length===1?'documento':'documentos'}`:'';
   const fmtD=t=>new Date(t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   $('#docs').innerHTML=docs.map(d=>{let img='';if(d.cover){const u=URL.createObjectURL(d.cover);coverUrls.push(u);img=`<img src="${u}" alt="">`}
-    const n=d.pages.length;return `<button class="doc" data-open="${esc(d.id)}"><span class="cv">${img}</span><span><b>${esc(d.name||'Sin nombre')}</b><small>${n} ${n===1?'página':'páginas'} · ${esc(fmtD(d.updated))}</small></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span></button>`}).join('');
+    const n=d.pages.length;return `<button class="doc" data-open="${esc(d.id)}"${selMode?` aria-pressed="${sel.has(d.id)}"`:''}><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="cv">${img}</span><span><b>${esc(d.name||'Sin nombre')}</b><small>${n} ${n===1?'página':'páginas'} · ${esc(fmtD(d.updated))}</small></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span></button>`}).join('');
   if(!persistOK)$('#note').textContent='Este navegador podría borrar los escaneos si se queda sin espacio.';
+  $('#docsWrap').classList.toggle('selecting',selMode);$('#selBar').hidden=!selMode;
+  $('#selToggle').textContent=selMode?'':'Seleccionar para enviar';$('#selToggle').hidden=selMode;
+  const k=sel.size;$('#selShare').disabled=!k;$('#selTxt').textContent=k?`Enviar ${k} PDF`:'Elige documentos';
+  $('#selAll').textContent=k===docs.length?'Ninguno':'Todos';
 }
-$('#docs').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openDoc(b.dataset.open)});
+/* ---------- seleccionar varios documentos para enviar ---------- */
+let selMode=false;const sel=new Set();
+function setSel(on,firstId){selMode=on;sel.clear();if(on&&firstId)sel.add(firstId);renderHome()}
+$('#selToggle').onclick=()=>setSel(true);
+$('#selCancel').onclick=()=>setSel(false);
+$('#selAll').onclick=()=>{if(sel.size===docs.length)sel.clear();else docs.forEach(d=>sel.add(d.id));renderHome()};
+$('#docs').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;
+  if(pressFired){pressFired=false;return}
+  const id=b.dataset.open;if(selMode){sel.has(id)?sel.delete(id):sel.add(id);renderHome()}else openDoc(id)});
+// mantener pulsado un documento también activa la selección
+let pressT=null,pressFired=false;
+$('#docs').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-open]');if(!b||selMode)return;pressFired=false;clearTimeout(pressT);pressT=setTimeout(()=>{pressFired=true;try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}setSel(true,b.dataset.open)},550)});
+['pointerup','pointercancel','pointerleave','pointermove'].forEach(t=>$('#docs').addEventListener(t,e=>{if(t==='pointermove'&&!(Math.abs(e.movementX)+Math.abs(e.movementY)>4))return;clearTimeout(pressT)}));
+$('#docs').addEventListener('contextmenu',e=>{if(e.target.closest('[data-open]'))e.preventDefault()});
+$('#selShare').onclick=async()=>{
+  const b=$('#selShare');if(!sel.size)return;b.disabled=true;$('#selTxt').textContent='Preparando…';
+  try{
+    const files=[],used=new Set();
+    for(const d of docs.filter(x=>sel.has(x.id))){
+      const recs=[];for(const pid of d.pages){const r=await get('pages',pid).catch(()=>null);if(r&&r.outBlob)recs.push(r)}
+      if(!recs.length)continue;
+      let base=safe(d.name),name=base+'.pdf',i=2;while(used.has(name.toLowerCase()))name=`${base} (${i++}).pdf`;used.add(name.toLowerCase());
+      files.push(new File([await makePDF(recs)],name,{type:'application/pdf'}));
+    }
+    if(!files.length){toast('Esos documentos no tienen páginas');return}
+    await shareFiles(files,files.length===1?files[0].name:'BS Scan');
+    setSel(false);
+  }catch(e){toast('No se pudieron preparar los PDF')}
+  finally{b.disabled=false;renderHome()}
+};
 
 /* ---------- añadir páginas ---------- */
 async function addFiles(files,openEditor){
@@ -524,7 +639,7 @@ $('#edOk').onclick=async()=>{const p=cur;if(!p)return;closeEd();p.q=eq;p.f=ef;p.
 
 
 /* ---------- PDF ---------- */
-async function makePDF(){
+async function makePDF(list=pages){const pages=list;
   const enc=new TextEncoder(),parts=[],offs=[];let len=0;
   const put=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
   const n=pages.length,tot=3+n*3;put('%PDF-1.4\n%âãÏÓ\n');
@@ -663,6 +778,122 @@ $('#pvClose').onclick=closePdf;
 $('#pvShare').onclick=async()=>{if(!pv)return;const b=$('#pvShare');b.disabled=true;try{await shareFiles([new File([pv.blob],/\.pdf$/i.test(pv.name)?pv.name:pv.name+'.pdf',{type:'application/pdf'})],pv.name)}catch(e){toast('No se pudo compartir')}finally{b.disabled=false}};
 document.querySelectorAll('.addPdf').forEach(i=>i.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openPdf(f,f.name)}));
 window.bsOpenPdf=async(url,name)=>{try{const r=await fetch(url);if(!r.ok)throw 0;openPdf(await r.blob(),name)}catch(e){toast('No se pudo abrir el PDF')}};
+
+
+/* ---------- firma ---------- */
+const SIG_KEY='bsscan-firma';
+function getSig(){try{const v=JSON.parse(localStorage.getItem(SIG_KEY)||'null');return v&&v.png?v:null}catch(e){return null}}
+function putSig(v){try{localStorage.setItem(SIG_KEY,JSON.stringify(v))}catch(e){}}
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+// Dibujar la firma
+let padDone=null;
+function openPad(){
+  const box=$('#sg');box.classList.add('on');
+  const cv=$('#sgCv'),pad=cv.parentElement,dpr=Math.min(window.devicePixelRatio||1,3);
+  const R=pad.getBoundingClientRect();cv.width=Math.round(R.width*dpr);cv.height=Math.round(R.height*dpr);
+  const x=cv.getContext('2d');x.lineCap='round';x.lineJoin='round';x.strokeStyle='#14246b';x.fillStyle='#14246b';
+  let drawn=false,last=null,lastMid=null,lastT=0,wNow=2.6*dpr;
+  const P=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr]};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=P(e);lastMid=last;lastT=performance.now();wNow=2.6*dpr;x.beginPath();x.arc(last[0],last[1],wNow/2,0,7);x.fill();drawn=true};
+  cv.onpointermove=e=>{if(!last)return;const p=P(e),t=performance.now(),v=Math.hypot(p[0]-last[0],p[1]-last[1])/Math.max(1,t-lastT)/dpr;
+    const target=Math.max(1.4,Math.min(3.4,3.4-v*1.1))*dpr;wNow=wNow*.7+target*.3;
+    const mid=[(last[0]+p[0])/2,(last[1]+p[1])/2];x.lineWidth=wNow;x.beginPath();x.moveTo(lastMid[0],lastMid[1]);x.quadraticCurveTo(last[0],last[1],mid[0],mid[1]);x.stroke();
+    last=p;lastMid=mid;lastT=t};
+  cv.onpointerup=cv.onpointercancel=()=>{last=null};
+  $('#sgClear').onclick=()=>{x.clearRect(0,0,cv.width,cv.height);drawn=false};
+  return new Promise(res=>{
+    padDone=v=>{box.classList.remove('on');padDone=null;res(v)};
+    $('#sgCancel').onclick=()=>padDone(null);
+    $('#sgOk').onclick=()=>{
+      if(!drawn){toast('Dibuja tu firma en el recuadro');return}
+      const d=x.getImageData(0,0,cv.width,cv.height).data;let x0=cv.width,y0=cv.height,x1=0,y1=0;
+      for(let y=0;y<cv.height;y+=2)for(let i=0;i<cv.width;i+=2)if(d[(y*cv.width+i)*4+3]>20){if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y}
+      if(x1<=x0||y1<=y0){toast('Dibuja tu firma en el recuadro');return}
+      const pd=Math.round(6*dpr);x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(cv.width,x1+pd);y1=Math.min(cv.height,y1+pd);
+      const o=document.createElement('canvas');o.width=x1-x0;o.height=y1-y0;o.getContext('2d').drawImage(cv,x0,y0,o.width,o.height,0,0,o.width,o.height);
+      const v={png:o.toDataURL('image/png'),w:o.width,h:o.height};putSig(v);padDone(v);
+    };
+  });
+}
+// Colocar la firma sobre una página. src={count,start,image(i)->Promise<{url,asp}>}
+let placeDone=null;
+async function placeSig(src,sig){
+  const sp=$('#sp'),pg=$('#spPage'),sg=$('#spSig');sp.classList.add('on');
+  let i=src.start||0,info=null,pos={x:.52,y:.74,w:.36},sigAsp=sig.h/sig.w,url=null;
+  $('#spSigImg').src=sig.png;
+  const fit=()=>{if(!info)return;const st=$('#spStage').getBoundingClientRect(),W=st.width-24,H=st.height-24;let w=W,h=W*info.asp;if(h>H){h=H;w=H/info.asp}pg.style.width=w+'px';pg.style.height=h+'px';place()};
+  const place=()=>{const h=pos.w*sigAsp/info.asp;pos.x=Math.min(Math.max(pos.x,0),1-pos.w);pos.y=Math.min(Math.max(pos.y,0),Math.max(0,1-h));sg.style.left=pos.x*100+'%';sg.style.top=pos.y*100+'%';sg.style.width=pos.w*100+'%'};
+  const show=async()=>{$('#spNum').textContent=`${i+1} / ${src.count}`;$('#spPrev').disabled=i===0;$('#spNext').disabled=i===src.count-1;
+    $('#spMsg').textContent='Cargando…';pg.style.visibility='hidden';
+    try{const r=await src.image(i);if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);url=r.url;info=r;$('#spImg').src=url;await $('#spImg').decode().catch(()=>{});$('#spMsg').textContent='';pg.style.visibility='';fit()}
+    catch(e){$('#spMsg').textContent='No se pudo mostrar la página'}};
+  // mover
+  let drag=null;
+  sg.onpointerdown=e=>{if(e.target.id==='spH')return;sg.setPointerCapture(e.pointerId);const r=pg.getBoundingClientRect();drag={mode:'move',sx:e.clientX,sy:e.clientY,ox:pos.x,oy:pos.y,W:r.width,H:r.height}};
+  $('#spH').onpointerdown=e=>{e.stopPropagation();$('#spH').setPointerCapture(e.pointerId);const r=pg.getBoundingClientRect();drag={mode:'size',sx:e.clientX,ow:pos.w,W:r.width}};
+  const mv=e=>{if(!drag)return;if(drag.mode==='move'){pos.x=drag.ox+(e.clientX-drag.sx)/drag.W;pos.y=drag.oy+(e.clientY-drag.sy)/drag.H}else{pos.w=Math.min(.95,Math.max(.08,drag.ow+(e.clientX-drag.sx)/drag.W))}place()};
+  const up=()=>{drag=null};
+  sg.onpointermove=mv;$('#spH').onpointermove=mv;sg.onpointerup=sg.onpointercancel=up;$('#spH').onpointerup=$('#spH').onpointercancel=up;
+  $('#spPrev').onclick=()=>{if(i>0){i--;show()}};$('#spNext').onclick=()=>{if(i<src.count-1){i++;show()}};
+  $('#spNew').onclick=async()=>{const v=await openPad();if(v){sig=v;sigAsp=v.h/v.w;$('#spSigImg').src=v.png;place()}};
+  const onR=()=>fit();addEventListener('resize',onR);
+  await show();
+  return new Promise(res=>{
+    placeDone=v=>{removeEventListener('resize',onR);sp.classList.remove('on');placeDone=null;if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);res(v)};
+    $('#spCancel').onclick=()=>placeDone(null);
+    $('#spOk').onclick=()=>{if(!info)return;placeDone({page:i,x:pos.x,y:pos.y,w:pos.w,h:pos.w*sigAsp/info.asp,png:sig.png})};
+  });
+}
+// Pintar las firmas sobre la imagen de una página escaneada
+async function burnSigs(pg,list){
+  const base=await imgFromBlob(pg.outBlob),c=document.createElement('canvas');c.width=base.naturalWidth;c.height=base.naturalHeight;
+  const x=c.getContext('2d');x.drawImage(base,0,0);
+  for(const s of list){const im=await loadImg(s.png);x.drawImage(im,s.x*c.width,s.y*c.height,s.w*c.width,s.h*c.height)}
+  pg.outBlob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));pg.thumbBlob=await BSA.thumb(c,360);setThumb(pg);
+}
+async function needSig(){return getSig()||await openPad()}
+$('#signDoc').onclick=async()=>{
+  if(!pages.length){toast('Añade alguna página antes de firmar');return}
+  if(pages.some(p=>p.busy)){toast('Espera a que terminen de procesarse las páginas');return}
+  const sig=await needSig();if(!sig)return;
+  const r=await placeSig({count:pages.length,start:0,image:async i=>({url:URL.createObjectURL(pages[i].outBlob),asp:pages[i].h/pages[i].w})},sig);
+  if(!r)return;const p=pages[r.page],s={x:r.x,y:r.y,w:r.w,h:r.h,png:r.png};
+  p.busy=true;render();
+  try{p.sigs=(p.sigs||[]).concat(s);await burnSigs(p,[s]);await savePage(p);await saveDoc();toast(`Firma añadida en la página ${r.page+1}`)}
+  catch(e){toast('No se pudo añadir la firma')}
+  p.busy=false;render();
+};
+// Firmar un PDF abierto: se conserva el PDF original y se le añade la firma
+let pdfLibW=null;
+async function loadPdfWriter(){
+  if(pdfLibW)return pdfLibW;
+  try{await import(new URL('pdf-lib.min.js',location.href).href)}catch(e){}
+  if(!self.PDFLib)await import('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');
+  if(!self.PDFLib)throw new Error('pdf-lib');
+  return pdfLibW=self.PDFLib;
+}
+$('#pvSign').onclick=async()=>{
+  if(!pv||!pv.doc){return}
+  const me=pv,sig=await needSig();if(!sig||pv!==me)return;
+  const cur=Math.max(0,(parseInt($('#pvPill').textContent)||1)-1);
+  const r=await placeSig({count:me.doc.numPages,start:cur,image:async i=>{const page=await me.doc.getPage(i+1),v1=page.getViewport({scale:1}),sc=Math.min(2,1400/Math.max(v1.width,v1.height)),vp=page.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);await page.render({canvas:c,canvasContext:c.getContext('2d'),viewport:vp}).promise;const b=await new Promise(res=>c.toBlob(res,'image/jpeg',.85));return{url:URL.createObjectURL(b),asp:v1.height/v1.width}}},sig);
+  if(!r||pv!==me)return;
+  toast('Firmando el PDF…',8000);
+  try{
+    const L=await loadPdfWriter(),bytes=new Uint8Array(await me.blob.arrayBuffer());
+    const doc=await L.PDFDocument.load(bytes,{ignoreEncryption:true});
+    const png=await doc.embedPng(await (await fetch(r.png)).arrayBuffer());
+    const page=doc.getPage(r.page),vp=(await me.doc.getPage(r.page+1)).getViewport({scale:1});
+    const pt=(fx,fy)=>vp.convertToPdfPoint(fx*vp.width,fy*vp.height);
+    const BL=pt(r.x,r.y+r.h),BR=pt(r.x+r.w,r.y+r.h),TL=pt(r.x,r.y);
+    const ang=Math.atan2(BR[1]-BL[1],BR[0]-BL[0])*180/Math.PI;
+    page.drawImage(png,{x:BL[0],y:BL[1],width:Math.hypot(BR[0]-BL[0],BR[1]-BL[1]),height:Math.hypot(TL[0]-BL[0],TL[1]-BL[1]),rotate:L.degrees(ang)});
+    const out=await doc.save();
+    const nm=me.name.replace(/\.pdf$/i,'').replace(/ \(firmado\)$/,'')+' (firmado).pdf';
+    await openPdf(new Blob([out],{type:'application/pdf'}),nm);
+    toast('PDF firmado. Pulsa Compartir para enviarlo.',4000);
+  }catch(e){toast('No se pudo firmar este PDF',4000)}
+};
 
 /* ---------- arranque ---------- */
 (async()=>{
